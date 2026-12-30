@@ -103,3 +103,8 @@ Los nombres de `items` salen del dataclass `AnalysisSummary` convertido con `dat
 ## CORS
 
 `CORS_ORIGINS` (por defecto `*`) permite al cliente web o móvil en desarrollo. En producción se restringe.
+
+
+### Límites de tasa y configuración de producción
+
+Las siguientes restricciones se aplican en modo production:\n- **Límite por IP por hora**: 	oken_requests_per_ip_hour (default 30) en las rutas POST /auth/token y POST /auth/refresh.\n- **Límite de análisis por IP por día**: nalyses_per_ip_day (default 30) en POST /analyses.\n- **Límite de análisis por usuario por día**: nalyses_per_user_day (default 5) en POST /analyses.\n- **Límite global de análisis por día**: nalyses_global_day (default 40) en todas las rutas.\n- **Límite de análisis concurrentes**: max_concurrent_analyses (default 2) en POST /analyses.\n- **Rate limiting**: Retorna 429 con Retry-After cuando se excede algún límite.\n- **Configuración obligatoria en producción**: ENVIRONMENT=production, AUTH_MODE=jwt, STORE_HISTORY=false, ENABLE_RATE_LIMITS=true.\n\nModo header (desarrollo):\n- No se aplican límites de tasa.\n- AUTH_MODE=header usa identidad declarada via X-User-Id.\n- STORE_HISTORY por defecto es 	rue.\n

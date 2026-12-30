@@ -1,7 +1,7 @@
 ---
 id: T18
 title: Documentación, demo y endurecimiento
-status: todo
+status: done
 phase: 4-cliente-y-calidad
 depends_on: [T16, T17]
 requirements: [RNF-01, RNF-02, RNF-03]

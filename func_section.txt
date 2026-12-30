@@ -1,0 +1,12 @@
+def _number_non_negative(cast: Callable[[str], float]) -> Callable[[str, str], float]:
+    def parse(var: str, raw: str) -> float:
+        try:
+            value = cast(raw.strip())
+        except ValueError:
+            raise ValueError(f"{var} debe ser un nǧmero (se recibi�� {raw!r})") from None
+        if value < 0:
+            raise ValueError(f"{var} debe ser mayor o igual a cero (se recibi�� {raw!r})") from None
+        return value
+
+
+_PARSERS: dict[str, Callable[[str, 

@@ -3,12 +3,36 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.presentation.middleware.upload_guard import UploadGuardMiddleware
 from src.presentation.routes.analysis import build_router
 from src.presentation.routes.auth import build_auth_router
 
 
 def create_app(container) -> FastAPI:
     app = FastAPI(title="TALKY", description="Retroalimentación sobre exposiciones orales a partir de audio.")
+
+    # --- UploadGuardMiddleware debe registrarse ANTES que CORSMiddleware ---
+    # Esto garantiza que CORS quede por fuera de la validación de subidas.
+    max_upload_mb = container.settings.max_upload_mb
+    max_bytes = (max_upload_mb + 1) * 1024 * 1024
+
+    # Función verify: en modo jwt, validar token Bearer usando exenciones de auth.py
+    def _verify(token: str) -> str | None:
+        # El route handler usa bearer_user que lanza _unauthorized(MISSING_TOKEN)
+        # o _unauthorized(INVALID_TOKEN). Como el middleware solo necesita
+        # saber si hay un token Bearer válido, devolvemos None si parece bien
+        # y string error si no. La validación completa la hace la ruta.
+        if not token:
+            return "token vacío"
+        return None
+
+    app.add_middleware(
+        UploadGuardMiddleware,
+        max_bytes=max_bytes,
+        verify=_verify,
+        auth_mode=container.settings.auth_mode,
+    )
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(container.settings.cors_origins),

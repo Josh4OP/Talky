@@ -103,6 +103,23 @@ La API queda en `http://127.0.0.1:8000` y la documentación interactiva en `http
 
 Para producción, restringe `CORS_ORIGINS` a los orígenes de la app (nunca `*`) y sirve la API detrás de HTTPS.
 
+### Variables de entorno para producción
+
+Las siguientes variables de entorno son relevantes para el despliegue en producción (ver también `.env.example` y `harness/templates/env.example`):
+
+| Variable | Valor por defecto | Descripción |
+|---|---|---|
+| `ENVIRONMENT` | `development` | Modo development o production |
+| `ENABLE_RATE_LIMITS` | `false` | Activar límites de tasa en producción |
+| `TOKEN_REQUESTS_PER_IP_HOUR` | `30` | Máximo de solicitudes de token por IP por hora |
+| `ANALYSES_PER_IP_DAY` | `30` | Máximo de análisis por IP por día |
+| `ANALYSES_PER_USER_DAY` | `5` | Máximo de análisis por usuario por día |
+| `ANALYSES_GLOBAL_DAY` | `40` | Máximo de análisis global por día |
+| `MAX_CONCURRENT_ANALYSES` | `2` | Máximo de análisis concurrentes |
+| `TRUSTED_PROXY_HOPS` | `0` | Número de headers X-Forwarded-For a considerar |
+| `STORE_HISTORY` | `true` | Si el servidor guarda el historial (false en producción) |
+| `AUTH_MODE` | `jwt` | Modo de autenticación (header o jwt) |
+
 ## 8.1 Ejecutar la app Flutter
 
 ```bash

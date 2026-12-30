@@ -14,6 +14,8 @@ AUTH_MODES = ("header", "jwt")
 _TRUE = {"true", "1", "yes", "on"}
 _FALSE = {"false", "0", "no", "off", ""}
 
+ENVIRONMENT_CHOICES = ("development", "production")
+
 
 @dataclass(frozen=True)
 class ProviderConfig:
@@ -93,6 +95,15 @@ class Settings:
     auth_mode: str = "header"
     jwt_secret: str = field(default="", repr=False)
     jwt_ttl_days: int = 30
+    environment: str = "development"
+    enable_rate_limits: bool = False
+    token_requests_per_ip_hour: int = 30
+    analyses_per_ip_day: int = 30
+    analyses_per_user_day: int = 5
+    analyses_global_day: int = 40
+    max_concurrent_analyses: int = 2
+    trusted_proxy_hops: int = 0
+    store_history: bool = True
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
@@ -111,6 +122,22 @@ class Settings:
         settings = cls(**values)
         if settings.min_duration_s >= settings.max_duration_s:
             raise ValueError("MIN_DURATION_S debe ser menor que MAX_DURATION_S")
+        if settings.environment not in ENVIRONMENT_CHOICES:
+            raise ValueError(
+                f"ENVIRONMENT debe ser uno de {', '.join(ENVIRONMENT_CHOICES)} (se recibi�� {settings.environment!r})"
+            )
+        if settings.environment == "production":
+            # En producción, ciertos valores seguros por defecto se rechazan
+            if settings.auth_mode == "header":
+                raise ValueError("AUTH_MODE debe ser jwt en entorno production")
+            if settings.cors_origins == ("*",):
+                raise ValueError("CORS_ORIGINS no puede ser * en entorno production")
+            if not settings.enable_rate_limits:
+                raise ValueError("ENABLE_RATE_LIMITS debe ser true en entorno production")
+            if settings.transcriber == "auto":
+                raise ValueError("TRANSCRIBER no puede ser auto en entorno production")
+            if settings.store_history:
+                raise ValueError("STORE_HISTORY debe ser false en entorno production")
         return settings
 
     @property
@@ -132,6 +159,19 @@ def _specs_for(provider: str, api_key: str, models: list[str]) -> list[ProviderC
         return provider if len(models) == 1 else f"{provider}:{model}"
 
     return [ProviderConfig(name(m), ENDPOINTS[provider], api_key, m) for m in models]
+
+
+def _number_non_negative(cast: Callable[[str], float]) -> Callable[[str, str], float]:
+    def parse(var: str, raw: str) -> float:
+        try:
+            value = cast(raw.strip())
+        except ValueError:
+            raise ValueError(f"{var} debe ser un nǧmero (se recibi�� {raw!r})") from None
+        if value < 0:
+            raise ValueError(f"{var} debe ser mayor o igual a cero (se recibi�� {raw!r})") from None
+        return value
+
+    return parse
 
 
 _PARSERS: dict[str, Callable[[str, str], object]] = {
@@ -159,4 +199,13 @@ _PARSERS: dict[str, Callable[[str, str], object]] = {
     "auth_mode": _choice(AUTH_MODES),
     "jwt_secret": _text,
     "jwt_ttl_days": _number(int),
+    "environment": _choice(ENVIRONMENT_CHOICES),
+    "enable_rate_limits": _bool,
+    "token_requests_per_ip_hour": _number(int),
+    "analyses_per_ip_day": _number(int),
+    "analyses_per_user_day": _number(int),
+    "analyses_global_day": _number(int),
+    "max_concurrent_analyses": _number(int),
+    "trusted_proxy_hops": _number_non_negative(int),
+    "store_history": _bool,
 }
